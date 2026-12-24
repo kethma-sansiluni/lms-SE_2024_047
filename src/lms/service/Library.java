@@ -76,4 +76,8 @@ public class Library {
             System.out.println(m.getName() + " (" + m.getBorrowedCount() + " borrowed)");
         }
     }
+
+    public List<LibraryItem> getItems() {
+        return items;
+    }
 }
