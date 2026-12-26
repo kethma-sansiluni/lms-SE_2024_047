@@ -2,6 +2,8 @@ package lms.model;
 
 import lms.exception.ItemNotAvailableException;
 
+import java.util.List;
+
 public abstract class LibraryItem implements lms.model.Loanable {
 
     private String id;
