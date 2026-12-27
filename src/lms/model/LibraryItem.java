@@ -61,7 +61,6 @@ public abstract class LibraryItem implements lms.model.Loanable {
         this.isBorrowed = true;
         this.borrower = member;
         member.incrementBorrowedCount();
-        System.out.println(title + " loaned to " + member.getName());
     }
 
     @Override
@@ -74,7 +73,6 @@ public abstract class LibraryItem implements lms.model.Loanable {
             this.borrower.decrementBorrowedCount();
             this.borrower = null;
         }
-        System.out.println(title + " returned.");
     }
 
     public abstract double calculateLateFee(int daysLate);
