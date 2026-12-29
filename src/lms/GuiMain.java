@@ -6,6 +6,7 @@ import lms.model.Magazine;
 import lms.model.Staff;
 import lms.model.Student;
 import lms.service.Library;
+import lms.service.LibraryController;
 import lms.ui.MainFrame;
 
 import javax.swing.SwingUtilities;
@@ -21,6 +22,7 @@ public class GuiMain {
         library.addMember(new Student("M001", "Nadeesha Perera"));
         library.addMember(new Staff("M002", "Mr. Kasun Silva"));
 
-        SwingUtilities.invokeLater(() -> new MainFrame(library).setVisible(true));
+        LibraryController controller = new LibraryController(library);
+        SwingUtilities.invokeLater(() -> new MainFrame(controller).setVisible(true));
     }
 }

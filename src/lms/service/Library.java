@@ -20,6 +20,15 @@ public class Library {
         members.add(member);
     }
 
+    public boolean hasItem(String id) {
+        for (LibraryItem item : items) {
+            if (item.getId().equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Member findMember(String memberId) {
         for (Member m : members) {
             if (m.getMemberId().equals(memberId)) {
@@ -79,5 +88,9 @@ public class Library {
 
     public List<LibraryItem> getItems() {
         return items;
+    }
+
+    public List<Member> getMembers() {
+        return members;
     }
 }
