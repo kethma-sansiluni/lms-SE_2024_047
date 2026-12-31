@@ -13,6 +13,7 @@ import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.List;
 
 public class MainFrame extends JFrame {
     private final LibraryController controller;
@@ -27,6 +28,9 @@ public class MainFrame extends JFrame {
     private JButton borrowButton;
     private JButton returnButton;
     private JLabel statusLabel;
+    private JTextField searchField;
+    private JButton searchButton;
+    private JButton reportButton;
 
     public MainFrame(LibraryController controller) {
         this.controller = controller;
@@ -37,11 +41,22 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(8, 8));
 
-        // NORTH: Heading
+        // NORTH: Heading + Search bar
+        JPanel northPanel = new JPanel(new BorderLayout());
         JLabel headingLabel = new JLabel("Library Management System", SwingConstants.CENTER);
         headingLabel.setFont(new Font("SansSerif", Font.BOLD, 20));
         headingLabel.setBorder(BorderFactory.createEmptyBorder(8, 8, 4, 8));
-        add(headingLabel, BorderLayout.NORTH);
+
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));
+        searchField = new JTextField(18);
+        searchButton = new JButton("Search");
+        searchPanel.add(new JLabel("Search:"));
+        searchPanel.add(searchField);
+        searchPanel.add(searchButton);
+
+        northPanel.add(headingLabel, BorderLayout.NORTH);
+        northPanel.add(searchPanel, BorderLayout.CENTER);
+        add(northPanel, BorderLayout.NORTH);
 
         // CENTER: Table
         String[] columns = {"ID", "Title", "Type", "Detail", "Status"};
@@ -91,15 +106,19 @@ public class MainFrame extends JFrame {
         buttonPanel.add(memberBox);
         buttonPanel.add(borrowButton);
         buttonPanel.add(returnButton);
+        reportButton = new JButton("Loan Report");
+        buttonPanel.add(reportButton);
 
         southPanel.add(statusLabel, BorderLayout.WEST);
         southPanel.add(buttonPanel, BorderLayout.EAST);
         add(southPanel, BorderLayout.SOUTH);
 
-        // Task 4: Wire button listeners
         addButton.addActionListener(e -> onAdd());
         borrowButton.addActionListener(e -> onBorrow());
         returnButton.addActionListener(e -> onReturn());
+        searchButton.addActionListener(e -> onSearch());
+        searchField.addActionListener(e -> onSearch());
+        reportButton.addActionListener(e -> onLoanReport());
 
         refreshTable();
     }
@@ -140,9 +159,12 @@ public class MainFrame extends JFrame {
         try {
             controller.borrow(itemId, memberId);
             statusLabel.setText(itemId + " borrowed by " + memberId);
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.WARNING_MESSAGE);
-            statusLabel.setText("Error: " + e.getMessage());
+        } catch (ItemNotAvailableException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Cannot Borrow", JOptionPane.WARNING_MESSAGE);
+            statusLabel.setText("Cannot borrow: " + e.getMessage());
+        } catch (MemberNotFoundException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Unknown Member", JOptionPane.WARNING_MESSAGE);
+            statusLabel.setText("Unknown member: " + e.getMemberId());
         } finally {
             refreshTable();
         }
@@ -167,9 +189,22 @@ public class MainFrame extends JFrame {
         }
     }
 
+    private void onSearch() {
+        refreshTable(controller.search(searchField.getText()));
+    }
+
+    private void onLoanReport() {
+        String report = controller.loanReport();
+        JOptionPane.showMessageDialog(this, report, "Loan Report", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     public void refreshTable() {
+        refreshTable(controller.search(searchField != null ? searchField.getText() : ""));
+    }
+
+    private void refreshTable(java.util.List<LibraryItem> items) {
         tableModel.setRowCount(0);
-        for (LibraryItem item : controller.getItems()) {
+        for (LibraryItem item : items) {
             String type = item.getClass().getSimpleName();
             String detail;
             if (item instanceof Book b) {

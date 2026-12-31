@@ -62,4 +62,29 @@ public class LibraryController {
     public List<Member> getMembers() {
         return library.getMembers();
     }
+
+    public List<LibraryItem> search(String query) {
+        return library.search(query);
+    }
+
+    public String loanReport() {
+        StringBuilder report = new StringBuilder("Items currently on loan:\n");
+        var loans = library.loansPerMember();
+        if (loans.isEmpty()) {
+            report.append("  (none)\n");
+        } else {
+            loans.forEach((name, count) ->
+                    report.append("  ").append(name).append(": ").append(count).append("\n")
+            );
+        }
+
+        var borrowedBooks = library.borrowedBookTitles();
+        if (!borrowedBooks.isEmpty()) {
+            report.append("\nBorrowed books:\n");
+            borrowedBooks.forEach(title -> report.append("  - ").append(title).append("\n"));
+        }
+
+        report.append("\nAvailable: ").append(library.availableItems().size());
+        return report.toString();
+    }
 }

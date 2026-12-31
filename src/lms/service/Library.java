@@ -2,15 +2,21 @@ package lms.service;
 
 import lms.exception.ItemNotAvailableException;
 import lms.exception.MemberNotFoundException;
-import lms.model.*;
+import lms.model.Book;
+import lms.model.LibraryItem;
+import lms.model.Loanable;
+import lms.model.Member;
+import lms.model.Reservable;
 
-import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 public class Library {
-    private final List<LibraryItem> items = new ArrayList<>();
-    private final List<Member> members = new ArrayList<>();
+    private final Repository<LibraryItem> items = new Repository<>(LibraryItem::getId);
+    private final Repository<Member> members = new Repository<>(Member::getMemberId);
 
     public void addItem(LibraryItem item) {
         items.add(item);
@@ -21,30 +27,17 @@ public class Library {
     }
 
     public boolean hasItem(String id) {
-        for (LibraryItem item : items) {
-            if (item.getId().equals(id)) {
-                return true;
-            }
-        }
-        return false;
+        return items.exists(id);
     }
 
     public Member findMember(String memberId) {
-        for (Member m : members) {
-            if (m.getMemberId().equals(memberId)) {
-                return m;
-            }
-        }
-        throw new MemberNotFoundException(memberId);
+        return members.findById(memberId)
+                .orElseThrow(() -> new MemberNotFoundException(memberId));
     }
 
     public LibraryItem findItem(String itemId) throws ItemNotAvailableException {
-        for (LibraryItem item : items) {
-            if (item.getId().equals(itemId)) {
-                return item;
-            }
-        }
-        throw new ItemNotAvailableException("No item with id '" + itemId + "'");
+        return items.findById(itemId)
+                .orElseThrow(() -> new ItemNotAvailableException("No item with id '" + itemId + "'"));
     }
 
     public void borrowItem(String itemId, String memberId) throws ItemNotAvailableException {
@@ -65,32 +58,58 @@ public class Library {
     public void reserveIfPossible(LibraryItem item, Member member) {
         if (item instanceof Reservable r) {
             r.reserve(member);
-        } else {
-            System.out.println(item.getTitle() + " cannot be reserved.");
         }
     }
 
-    public void printAllLateFees(int daysLate) {
-        System.out.println("--- Late fees if " + daysLate + " day(s) late ---");
-        for (LibraryItem item : items) {
-            System.out.println(item.getTitle() + ": " + item.calculateLateFee(daysLate));
+    public List<LibraryItem> search(String text) {
+        String query = text == null ? "" : text.trim().toLowerCase();
+        if (query.isEmpty()) {
+            return items.findAll();
         }
+        return items.search(item -> {
+            boolean matchesId = item.getId().toLowerCase().contains(query);
+            boolean matchesTitle = item.getTitle().toLowerCase().contains(query);
+            boolean matchesAuthor = (item instanceof Book b) && b.getAuthor().toLowerCase().contains(query);
+            return matchesId || matchesTitle || matchesAuthor;
+        });
     }
 
-    public void printMembersByActivity() {
-        System.out.println("--- Members ranked by activity ---");
-        List<Member> sortedMembers = new ArrayList<>(members);
-        Collections.sort(sortedMembers);
-        for (Member m : sortedMembers) {
-            System.out.println(m.getName() + " (" + m.getBorrowedCount() + " borrowed)");
-        }
+    public Map<String, Long> loansPerMember() {
+        return items.findAll().stream()
+                .filter(LibraryItem::isBorrowed)
+                .collect(Collectors.groupingBy(
+                        item -> item.getBorrower().getName(),
+                        TreeMap::new,
+                        Collectors.counting()
+                ));
+    }
+
+    public List<LibraryItem> availableItems() {
+        return items.findAll().stream()
+                .filter(item -> !item.isBorrowed())
+                .sorted(Comparator.comparing(LibraryItem::getTitle))
+                .toList();
+    }
+
+    public List<String> borrowedBookTitles() {
+        return items.findAll().stream()
+                .filter(item -> item.isBorrowed() && item instanceof Book)
+                .map(LibraryItem::getTitle)
+                .sorted()
+                .toList();
+    }
+
+    public List<Member> getRankedMembersByActivity() {
+        return members.findAll().stream()
+                .sorted()
+                .toList();
     }
 
     public List<LibraryItem> getItems() {
-        return items;
+        return items.findAll();
     }
 
     public List<Member> getMembers() {
-        return members;
+        return members.findAll();
     }
 }
